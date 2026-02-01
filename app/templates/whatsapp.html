@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>888 Auto Spares - WhatsApp</title>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .whatsapp-bg {
+            background-color: #0c1317;
+            background-image: 
+                linear-gradient(rgba(11, 20, 26, 0.95), rgba(11, 20, 26, 0.95)),
+                url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" opacity="0.03"><path d="M100 0v100H0V0h100zM10 90h80V10H10v80z"/></svg>');
+        }
+        
+        .message-bubble {
+            max-width: 85%;
+            animation: slideIn 0.2s ease;
+            box-shadow: 0 1px 0.5px rgba(0,0,0,0.13);
+        }
+        
+        @keyframes slideIn {
+            from { 
+                opacity: 0; 
+                transform: translateY(10px); 
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0); 
+            }
+        }
+        
+        .typing-indicator span {
+            animation: typing 1.4s infinite;
+        }
+        
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-5px); }
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #374045;
+            border-radius: 3px;
+        }
+        
+        .theme-orange {
+            background-color: #f6921e;
+        }
+        
+        .theme-orange:hover {
+            background-color: #ff9c2e;
+        }
+        
+        /* File upload styling */
+        .file-input-hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 min-h-screen flex items-center justify-center p-4">
+    <div class="whatsapp-bg w-full max-w-2xl h-[90vh] rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+        <!-- Header -->
+        <div class="bg-[#202c33] px-4 py-3 border-b border-[#2a3942] flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-12 h-12 theme-orange rounded-full flex items-center justify-center text-white font-bold text-lg shadow-lg">
+                    888
+                </div>
+                <div>
+                    <h1 class="text-white font-semibold text-lg">888 Auto Spares</h1>
+                    <p class="text-gray-400 text-sm flex items-center">
+                        <span id="statusIndicator" class="w-2 h-2 bg-green-500 rounded-full mr-2"></span>
+                        Online • AI Assistant
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4 text-gray-400">
+                <button onclick="refreshChat()" class="hover:text-white transition-colors" title="Refresh">
+                    <i class="fas fa-redo text-xl"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Chat Container -->
+        <div id="chatContainer" class="flex-1 overflow-y-auto p-4 custom-scrollbar space-y-3">
+            {% for message in messages %}
+                {% if message.type == 'system' %}
+                    <div class="text-center my-2">
+                        <span class="inline-block bg-gray-800 text-gray-400 text-xs px-3 py-1 rounded-full">
+                            {{ message.content }}
+                        </span>
+                    </div>
+                {% else %}
+                    <div class="flex {{ 'justify-end' if message.type == 'user' else 'justify-start' }}">
+                        <div class="message-bubble {{ 'bg-[#005c4b] text-white rounded-tl-xl rounded-tr-xl rounded-bl-xl' if message.type == 'user' else 'bg-[#202c33] text-gray-100 rounded-tr-xl rounded-br-xl rounded-bl-xl' }} px-4 py-2 max-w-xl">
+                            <div class="message-content whitespace-pre-line">
+                                {% if message.type == 'user' and message.image %}
+                                    <div class="mb-2">
+                                        <i class="fas fa-camera mr-1"></i> <strong>Part Photo</strong>
+                                    </div>
+                                    <div class="mt-2 rounded-lg overflow-hidden border border-gray-700">
+                                        <img src="{{ message.image }}" alt="Uploaded part" class="w-full max-w-xs">
+                                    </div>
+                                {% else %}
+                                    {{ message.content|safe }}
+                                {% endif %}
+                            </div>
+                            <div class="text-right mt-1">
+                                <span class="text-xs opacity-75 {{ 'text-gray-300' if message.type == 'user' else 'text-gray-400' }}">
+                                    {{ message.timestamp }}
+                                    {% if message.type == 'user' %}
+                                        <i class="fas fa-check ml-1 text-xs"></i>
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            {% endfor %}
+            
+            {% if awaiting_selection or awaiting_checkout %}
+                <div class="flex justify-start">
+                    <div class="bg-[#202c33] text-gray-100 rounded-tr-xl rounded-br-xl rounded-bl-xl px-4 py-3">
+                        <div class="typing-indicator flex space-x-1">
+                            <span class="w-2 h-2 bg-gray-400 rounded-full"></span>
+                            <span class="w-2 h-2 bg-gray-400 rounded-full"></span>
+                            <span class="w-2 h-2 bg-gray-400 rounded-full"></span>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+        
+        <!-- Input Area -->
+        <div class="bg-[#202c33] p-3 border-t border-[#2a3942]">
+            <form id="chatForm" class="flex items-center space-x-2">
+                <input type="hidden" name="session_id" value="{{ session_id }}">
+                
+                <button type="button" onclick="showQuickActions()" class="w-10 h-10 flex items-center justify-center text-gray-400 hover:text-white bg-[#2a3942] rounded-full hover:bg-gray-600 transition-colors">
+                    <i class="fas fa-plus"></i>
+                </button>
+                
+                <div class="flex-1 relative">
+                    <input type="text" name="message" id="messageInput" 
+                           class="w-full bg-[#2a3942] text-white rounded-full py-3 px-4 pr-12 focus:outline-none focus:ring-2 focus:ring-[#f6921e] focus:border-transparent"
+                           placeholder="Type a message" autocomplete="off">
+                    
+                    <!-- Quick Actions -->
+                    <div id="quickActions" class="absolute bottom-full mb-2 left-0 bg-[#202c33] rounded-lg shadow-xl p-3 hidden w-64">
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="quickMessage('Help')" class="text-left p-2 bg-[#2a3942] hover:bg-gray-700 rounded-lg text-white text-sm">
+                                <i class="fas fa-question-circle text-blue-400 mr-2"></i> Help
+                            </button>
+                            <button type="button" onclick="quickMessage('Prices')" class="text-left p-2 bg-[#2a4040] hover:bg-gray-700 rounded-lg text-white text-sm">
+                                <i class="fas fa-tag text-green-400 mr-2"></i> Prices
+                            </button>
+                            <button type="button" onclick="quickMessage('Hello')" class="text-left p-2 bg-[#2a3942] hover:bg-gray-700 rounded-lg text-white text-sm">
+                                <i class="fas fa-hand-wave text-yellow-400 mr-2"></i> Restart
+                            </button>
+                            <button type="button" onclick="triggerFileInput()" class="text-left p-2 bg-[#2a3942] hover:bg-gray-700 rounded-lg text-white text-sm">
+                                <i class="fas fa-camera text-red-400 mr-2"></i> Photo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-2">
+                    <!-- File Upload -->
+                    <label class="w-10 h-10 flex items-center justify-center text-gray-400 hover:text-white bg-[#2a3942] rounded-full hover:bg-gray-600 transition-colors cursor-pointer">
+                        <i class="fas fa-paperclip"></i>
+                        <input type="file" id="imageUpload" name="image" accept="image/*" capture="environment" class="file-input-hidden" onchange="uploadImage()">
+                    </label>
+                    
+                    <!-- Send Button -->
+                    <button type="button" id="sendBtn" onclick="sendMessage()" class="w-10 h-10 flex items-center justify-center theme-orange text-white rounded-full hover:shadow-lg transition-all">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Auto-scroll to bottom
+        function scrollToBottom() {
+            const container = document.getElementById('chatContainer');
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        // Show typing indicator
+        function showTypingIndicator() {
+            const container = document.getElementById('chatContainer');
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'flex justify-start';
+            typingDiv.innerHTML = `
+                <div class="bg-[#202c33] text-gray-100 rounded-tr-xl rounded-br-xl rounded-bl-xl px-4 py-3">
+                    <div class="typing-indicator flex space-x-1">
+                        <span class="w-2 h-2 bg-gray-400 rounded-full"></span>
+                        <span class="w-2 h-2 bg-gray-400 rounded-full"></span>
+                        <span class="w-2 h-2 bg-gray-400 rounded-full"></span>
+                    </div>
+                </div>
+            `;
+            container.appendChild(typingDiv);
+            scrollToBottom();
+        }
+        
+        // Show quick actions
+        function showQuickActions() {
+            const quickActions = document.getElementById('quickActions');
+            quickActions.classList.toggle('hidden');
+        }
+        
+        // Quick message
+        function quickMessage(text) {
+            document.getElementById('messageInput').value = text;
+            document.getElementById('quickActions').classList.add('hidden');
+            sendMessage();
+        }
+        
+        // Trigger file input
+        function triggerFileInput() {
+            document.getElementById('imageUpload').click();
+        }
+        
+        // Upload image
+        function uploadImage() {
+            const fileInput = document.getElementById('imageUpload');
+            if (fileInput.files.length > 0) {
+                sendMessage(true);
+            }
+        }
+        
+        // Send message
+        async function sendMessage(isImage = false) {
+            const formElement = document.getElementById('chatForm');
+            const formData = new FormData(formElement);
+            const messageInput = document.getElementById('messageInput');
+            
+            if (!isImage && !messageInput.value.trim()) {
+                return;
+            }
+            
+            // Add image if selected
+            if (isImage) {
+                const fileInput = document.getElementById('imageUpload');
+                formData.append('image', fileInput.files[0]);
+                showTypingIndicator();
+            } else if (messageInput.value.trim()) {
+                showTypingIndicator();
+            }
+            
+            // Clear input
+            if (!isImage) messageInput.value = '';
+            document.getElementById('imageUpload').value = '';
+            
+            try {
+                const response = await fetch('/send-message', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Reload page to show new messages
+                    location.reload();
+                } else {
+                    alert('Failed to send message');
+                    location.reload();
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Network error. Please try again.');
+                location.reload();
+            }
+        }
+        
+        // Refresh chat
+        function refreshChat() {
+            location.reload();
+        }
+        
+        // Check system status
+        async function checkStatus() {
+            try {
+                const response = await fetch('/health');
+                const data = await response.json();
+                const indicator = document.getElementById('statusIndicator');
+                
+                if (data.database === 'connected') {
+                    indicator.className = 'w-2 h-2 bg-green-500 rounded-full mr-2';
+                } else {
+                    indicator.className = 'w-2 h-2 bg-red-500 rounded-full mr-2';
+                    console.warn('Database disconnected');
+                }
+            } catch (error) {
+                console.error('Status check failed:', error);
+            }
+        }
+        
+        // Auto-refresh if awaiting response
+        function checkForUpdates() {
+            const awaitingResponse = {% if awaiting_selection or awaiting_checkout %}true{% else %}false{% endif %};
+            
+            if (awaitingResponse) {
+                const sendBtn = document.getElementById('sendBtn');
+                sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                sendBtn.disabled = true;
+                
+                // Auto-refresh every 3 seconds
+                setTimeout(() => {
+                    location.reload();
+                }, 3000);
+            }
+        }
+        
+        // Enter key to send
+        document.getElementById('messageInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+        
+        // On load
+        window.addEventListener('load', function() {
+            scrollToBottom();
+            checkStatus();
+            checkForUpdates();
+            document.getElementById('messageInput').focus();
+            
+            // Hide quick actions when clicking outside
+            document.addEventListener('click', function(event) {
+                const quickActions = document.getElementById('quickActions');
+                const plusButton = event.target.closest('button[onclick*="showQuickActions"]');
+                
+                if (!quickActions.contains(event.target) && !plusButton) {
+                    quickActions.classList.add('hidden');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
